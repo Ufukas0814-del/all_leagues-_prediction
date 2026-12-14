@@ -79,17 +79,60 @@ class FeatureState:
         self.h2h[tuple(sorted([h,a]))].append({'home_id':h,'result':result,'total':hg+ag})
 
 
-def build_history(records,sport):
-    state=FeatureState(sport); output=[]; eligible=[]
-    grouped=defaultdict(list)
+def build_history(records, sport):
+    state = FeatureState(sport)
+    eligible = []
+    grouped = defaultdict(list)
+
     for m in records:
-        if valid_result(m): grouped[m['date'][:10]].append(m)
+        if valid_result(m):
+            grouped[m['date'][:10]].append(m)
+
+    count = sum(len(batch) for batch in grouped.values())
+
+    numeric = np.empty(
+        (count, len(NUMERIC)),
+        dtype=np.float32
+    )
+
+    categorical = {
+        k: [] for k in CATEGORICAL
+    }
+
+    i = 0
+
     for day in sorted(grouped):
-        batch=sorted(grouped[day],key=lambda m:m['id'])
+        batch = sorted(
+            grouped[day],
+            key=lambda m: m['id']
+        )
+
         for m in batch:
-            output.append(state.features(m));eligible.append(m)
-        for m in batch: state.update(m)
-    return pd.DataFrame(output,columns=FEATURES),eligible,state
+            f = state.features(m)
+
+            for k in CATEGORICAL:
+                categorical[k].append(f[k])
+
+            numeric[i] = [
+                f[k] for k in NUMERIC
+            ]
+
+            eligible.append(m)
+            i += 1
+
+        for m in batch:
+            state.update(m)
+
+    frame = pd.DataFrame(
+        numeric,
+        columns=NUMERIC,
+        copy=False
+    )
+
+    for k in CATEGORICAL:
+        frame[k] = categorical[k]
+
+    return frame[FEATURES], eligible, state
 
 
 def state_before(records,sport,as_of):
