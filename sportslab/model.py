@@ -30,7 +30,7 @@ def labels(records,sport):
 
 def probabilities(model,X,classes):
     p=np.full((len(X),classes),1e-8)
-    raw=model.predict_proba(X,thread_count=TRAIN_THREADS)
+    raw=model.predict_proba(X)
     for i,c in enumerate(model.classes_):
         p[:,int(c)]=raw[:,i]
     return p/p.sum(axis=1,keepdims=True)
