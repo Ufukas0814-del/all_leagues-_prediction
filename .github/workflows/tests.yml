@@ -1,7 +1,13 @@
 name: Matchday regression tests
-on: [push, pull_request]
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-latest
